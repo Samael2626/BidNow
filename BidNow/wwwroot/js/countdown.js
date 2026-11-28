@@ -13,7 +13,7 @@
     const meta = document.querySelector('meta[name="server-time-utc"]');
     const serverNowAtLoad = meta ? Date.parse(meta.content) : NaN;
     // desfase = hora servidor - hora cliente (en ms). Si falta el meta, se asume 0.
-    const offsetMs = isNaN(serverNowAtLoad) ? 0 : serverNowAtLoad - Date.now();
+    let offsetMs = isNaN(serverNowAtLoad) ? 0 : serverNowAtLoad - Date.now();
 
     function serverNow() {
         return Date.now() + offsetMs;
@@ -64,7 +64,15 @@
             delete el.dataset.finished;
             render(el);
         },
-        serverNow: serverNow
+        serverNow: serverNow,
+        // Recalcula el desfase con una hora del servidor mas reciente (ej. al reconectar SignalR)
+        syncServerTime: function (isoUtc) {
+            const parsed = Date.parse(isoUtc);
+            if (!isNaN(parsed)) {
+                offsetMs = parsed - Date.now();
+                tick();
+            }
+        }
     };
 
     tick();

@@ -1,4 +1,5 @@
 using BidNow.Data;
+using BidNow.Hubs;
 using BidNow.Models;
 using BidNow.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -147,6 +148,33 @@ public class CatalogService(ApplicationDbContext db) : ICatalogService
             .FirstOrDefaultAsync() == userId;
         model.Seller = await GetSellerSummaryAsync(details.SellerId);
         return model;
+    }
+
+    public async Task<AuctionLiveState?> GetLiveStateAsync(int auctionId)
+    {
+        // Mismas reglas de visibilidad que un visitante anonimo
+        var details = await GetDetailsAsync(auctionId, userId: null, isAdmin: false);
+        if (details is null)
+        {
+            return null;
+        }
+
+        return new AuctionLiveState(
+            details.Id,
+            details.Status == AuctionStatus.Active,
+            details.Status.ToDisplayName(),
+            details.Status.ToBadgeClass(),
+            details.CurrentPrice,
+            ColombiaFormat.Money(details.CurrentPrice),
+            details.BidCount,
+            details.EndsAt.ToString("o"),
+            details.MinNextBid,
+            ColombiaFormat.Money(details.MinNextBid),
+            details.WinnerAlias,
+            details.RecentBids
+                .Select(b => new LiveBidItem(b.BidderAlias, ColombiaFormat.Money(b.Amount), ColombiaFormat.Date(b.PlacedAt)))
+                .ToList(),
+            DateTime.UtcNow.ToString("o"));
     }
 
     private async Task<List<BidHistoryItemViewModel>> GetRecentBidsAsync(int auctionId)

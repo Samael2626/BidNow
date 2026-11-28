@@ -28,4 +28,7 @@ public interface IAuctionService
     Task<ServiceResult> DeleteImageAsync(int auctionId, int imageId, string userId);
 
     Task<ServiceResult> MoveImageAsync(int auctionId, int imageId, int offset, string userId);
+
+    // Regla 7: cierra las subastas activas vencidas y asigna ganador. Idempotente.
+    Task<List<ClosedAuctionResult>> CloseExpiredAuctionsAsync(CancellationToken cancellationToken = default);
 }

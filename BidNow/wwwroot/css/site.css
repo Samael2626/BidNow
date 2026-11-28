@@ -29,3 +29,12 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+/* Resaltado breve cuando cambia un dato en vivo (precio, puja nueva, reloj extendido) */
+@keyframes bid-flash {
+  from { background-color: rgba(255, 193, 7, 0.45); }
+  to { background-color: transparent; }
+}
+
+.bid-flash {
+  animation: bid-flash 1.5s ease-out;
+}

@@ -72,78 +72,90 @@
     </div>
 
     @* Panel de precio *@
-    <div class="col-lg-5">
+    <div class="col-lg-5" id="live-auction" data-auction-id="@Model.Id" data-live="@(isActive ? "true" : "false")">
         <div class="d-flex align-items-center gap-2 mb-2">
             <span class="badge text-bg-light border">@Model.CategoryName</span>
-            <span class="badge @Model.Status.ToBadgeClass()">@Model.Status.ToDisplayName()</span>
+            <span id="status-badge" class="badge @Model.Status.ToBadgeClass()">@Model.Status.ToDisplayName()</span>
+            @if (isActive)
+            {
+                @* Estado de la conexion en vivo; auction-details.js lo actualiza *@
+                <span id="live-status" class="badge text-bg-secondary ms-auto">Conectando...</span>
+            }
         </div>
         <h1 class="h3">@Model.Title</h1>
 
         <div class="card mb-3">
             <div class="card-body">
-                <div class="text-muted small">@(Model.BidCount == 0 ? "Precio inicial" : "Precio actual")</div>
-                <div class="display-6 fw-bold">@ColombiaFormat.Money(Model.CurrentPrice)</div>
+                <div class="text-muted small" id="price-label">@(Model.BidCount == 0 ? "Precio inicial" : "Precio actual")</div>
+                <div class="display-6 fw-bold" id="current-price">@ColombiaFormat.Money(Model.CurrentPrice)</div>
                 <div class="small text-muted mb-3">
-                    @(Model.BidCount == 1 ? "1 puja" : $"{Model.BidCount} pujas")
+                    <span id="bid-count">@(Model.BidCount == 1 ? "1 puja" : $"{Model.BidCount} pujas")</span>
                     · Incremento mínimo @ColombiaFormat.Money(Model.MinIncrement)
                 </div>
 
                 @if (isActive)
                 {
-                    <div class="mb-1 small text-muted">Termina en</div>
-                    <div class="fs-4 fw-semibold" data-countdown data-ends-at="@Model.EndsAt.ToString("o")">&nbsp;</div>
-                    <div class="small text-muted mb-3">Cierre: @ColombiaFormat.Date(Model.EndsAt) (hora de Colombia)</div>
+                    <div id="active-panel">
+                        <div class="mb-1 small text-muted">Termina en</div>
+                        <div class="fs-4 fw-semibold" id="countdown" data-countdown data-ends-at="@Model.EndsAt.ToString("o")">&nbsp;</div>
+                        <div class="small text-muted mb-1">Cierre: <span id="ends-at-text">@ColombiaFormat.Date(Model.EndsAt)</span> (hora de Colombia)</div>
+                        <div id="extended-notice" class="small text-warning-emphasis fw-semibold mb-2 d-none">
+                            Cierre extendido por una puja de último momento (anti-sniping).
+                        </div>
 
-                    <div class="border-top pt-3" id="bid">
-                        <div class="small text-muted">Próxima puja mínima</div>
-                        <div class="fs-5 fw-semibold mb-2">@ColombiaFormat.Money(Model.MinNextBid)</div>
-                        @if (!isSignedIn)
-                        {
-                            <a class="btn btn-primary w-100" asp-area="Identity" asp-page="/Account/Login"
-                               asp-route-returnUrl="@Url.Action("Details", new { id = Model.Id })">Inicia sesión para pujar</a>
-                        }
-                        else if (Model.IsOwner)
-                        {
-                            <div class="alert alert-secondary mb-0 py-2">Es tu subasta: no puedes pujar en ella.</div>
-                        }
-                        else if (Model.IsLeading)
-                        {
-                            <div class="alert alert-success mb-0 py-2">
-                                Vas ganando con @ColombiaFormat.Money(Model.CurrentPrice). Te avisaremos aquí si alguien te supera.
-                            </div>
-                        }
-                        else
-                        {
-                            @* La validacion real la hace BidService; el min del input es solo una ayuda *@
-                            <form asp-controller="Bids" asp-action="Place" asp-route-id="@Model.Id" method="post" id="bid-form">
-                                <label for="Amount" class="form-label small text-muted">Tu puja (COP)</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input type="number" id="Amount" name="Amount" class="form-control form-control-lg"
-                                           value="@Model.MinNextBid" min="@Model.MinNextBid" step="1" required/>
-                                    <button type="submit" class="btn btn-primary btn-lg">Pujar</button>
+                        <div class="border-top pt-3 mt-2" id="bid">
+                            <div class="small text-muted">Próxima puja mínima</div>
+                            <div class="fs-5 fw-semibold mb-2" id="min-next-bid">@ColombiaFormat.Money(Model.MinNextBid)</div>
+                            @if (!isSignedIn)
+                            {
+                                <a class="btn btn-primary w-100" asp-area="Identity" asp-page="/Account/Login"
+                                   asp-route-returnUrl="@Url.Action("Details", new { id = Model.Id })">Inicia sesión para pujar</a>
+                            }
+                            else if (Model.IsOwner)
+                            {
+                                <div class="alert alert-secondary mb-0 py-2">Es tu subasta: no puedes pujar en ella.</div>
+                            }
+                            else
+                            {
+                                @* Se renderizan los dos estados y el JS alterna entre "vas ganando" y el formulario *@
+                                <div id="leading-box" class="alert alert-success mb-0 py-2 @(Model.IsLeading ? "" : "d-none")">
+                                    Vas ganando. Te avisaremos aquí si alguien te supera.
                                 </div>
-                                <div class="form-text">Debe ser de al menos @ColombiaFormat.Money(Model.MinNextBid).</div>
-                            </form>
-                        }
+                                @* La validacion real la hace BidService; el min del input es solo una ayuda *@
+                                <form asp-controller="Bids" asp-action="Place" asp-route-id="@Model.Id" method="post" id="bid-form"
+                                      class="@(Model.IsLeading ? "d-none" : "")">
+                                    <label for="Amount" class="form-label small text-muted">Tu puja (COP)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" id="Amount" name="Amount" class="form-control form-control-lg"
+                                               value="@Model.MinNextBid" min="@Model.MinNextBid" step="1" required/>
+                                        <button type="submit" class="btn btn-primary btn-lg">Pujar</button>
+                                    </div>
+                                    <div class="form-text">Debe ser de al menos <span id="min-next-bid-hint">@ColombiaFormat.Money(Model.MinNextBid)</span>.</div>
+                                </form>
+                            }
+                        </div>
                     </div>
                 }
-                else
-                {
-                    <div class="alert alert-secondary mb-0">
-                        <strong>Subasta finalizada</strong> el @ColombiaFormat.Date(Model.EndsAt).
+
+                @* Panel de finalizada: visible si ya cerro, o lo muestra el JS al recibir AuctionClosed *@
+                <div id="finished-panel" class="alert alert-secondary mb-0 @(isActive ? "d-none" : "")">
+                    <strong>Subasta finalizada</strong>
+                    @if (!isActive)
+                    {
+                        <span>el @ColombiaFormat.Date(Model.EndsAt).</span>
+                    }
+                    <div id="finished-result">
                         @if (Model.WinnerAlias is not null)
                         {
-                            <br/>
                             <span>Ganador: @Model.WinnerAlias con @ColombiaFormat.Money(Model.CurrentPrice)</span>
                         }
                         else if (Model.Status is AuctionStatus.Closed or AuctionStatus.Delivered)
                         {
-                            <br/>
                             <span>Se cerró sin pujas.</span>
                         }
                     </div>
-                }
+                </div>
             </div>
         </div>
 
@@ -168,32 +180,28 @@
             </div>
         </div>
 
-        @* Historial de pujas *@
+        @* Historial de pujas: el JS agrega arriba las pujas nuevas *@
         <div class="card">
             <div class="card-header bg-white">
                 <span class="fw-semibold">Historial de pujas</span>
                 <span class="small text-muted">(últimas @AuctionDetailsViewModel.BidHistorySize)</span>
             </div>
-            @if (Model.RecentBids.Count == 0)
-            {
-                <div class="card-body text-muted small">Todavía no hay pujas. ¡Sé el primero!</div>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @for (var i = 0; i < Model.RecentBids.Count; i++)
-                    {
-                        var bid = Model.RecentBids[i];
-                        <li class="list-group-item d-flex justify-content-between align-items-center @(i == 0 ? "fw-semibold" : "")">
-                            <span>
-                                @bid.BidderAlias
-                                <span class="small text-muted d-block fw-normal">@ColombiaFormat.Date(bid.PlacedAt)</span>
-                            </span>
-                            <span>@ColombiaFormat.Money(bid.Amount)</span>
-                        </li>
-                    }
-                </ul>
-            }
+            <div id="history-empty" class="card-body text-muted small @(Model.RecentBids.Count == 0 ? "" : "d-none")">
+                Todavía no hay pujas. ¡Sé el primero!
+            </div>
+            <ul id="bid-history" class="list-group list-group-flush" data-max="@AuctionDetailsViewModel.BidHistorySize">
+                @for (var i = 0; i < Model.RecentBids.Count; i++)
+                {
+                    var bid = Model.RecentBids[i];
+                    <li class="list-group-item d-flex justify-content-between align-items-center @(i == 0 ? "fw-semibold" : "")">
+                        <span>
+                            @bid.BidderAlias
+                            <span class="small text-muted d-block fw-normal">@ColombiaFormat.Date(bid.PlacedAt)</span>
+                        </span>
+                        <span>@ColombiaFormat.Money(bid.Amount)</span>
+                    </li>
+                }
+            </ul>
         </div>
     </div>
 </div>

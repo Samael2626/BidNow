@@ -316,6 +316,76 @@ public class AuctionService(
         return await SaveWithConcurrencyAsync();
     }
 
+    // ---------- Cierre automatico (lo llama AuctionCloserWorker) ----------
+
+    public async Task<List<ClosedAuctionResult>> CloseExpiredAuctionsAsync(CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var expiredIds = await db.Auctions.AsNoTracking()
+            .Where(a => a.Status == AuctionStatus.Active && a.EndsAt <= now)
+            .Select(a => a.Id)
+            .ToListAsync(cancellationToken);
+
+        var closed = new List<ClosedAuctionResult>();
+        foreach (var auctionId in expiredIds)
+        {
+            var result = await TryCloseAsync(auctionId, now, cancellationToken);
+            if (result is not null)
+            {
+                closed.Add(result);
+            }
+        }
+
+        return closed;
+    }
+
+    // Cierra una subasta. Devuelve null si ya no habia que cerrarla (idempotencia) o si una
+    // puja de ultimo segundo la cambio mientras tanto: en ese caso el siguiente ciclo la revisa.
+    private async Task<ClosedAuctionResult?> TryCloseAsync(int auctionId, DateTime now, CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        var auction = await db.Auctions.FirstOrDefaultAsync(a => a.Id == auctionId, cancellationToken);
+
+        // Se vuelve a comprobar con el dato fresco: otro ciclo pudo cerrarla, o el
+        // anti-sniping pudo extender EndsAt despues de la consulta inicial
+        if (auction is null || auction.Status != AuctionStatus.Active || auction.EndsAt > now)
+        {
+            return null;
+        }
+
+        var winner = await db.Bids.AsNoTracking()
+            .Where(b => b.AuctionId == auctionId)
+            .OrderByDescending(b => b.Amount)
+            .Select(b => new { b.BidderId, b.Bidder.DisplayName })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        auction.Status = AuctionStatus.Closed;
+        auction.WinnerId = winner?.BidderId;
+        // Subir Version hace fallar cualquier puja que haya leido la subasta antes del cierre
+        auction.Version++;
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            logger.LogWarning("Cierre de la subasta {AuctionId} pospuesto: entro una puja al mismo tiempo", auctionId);
+            return null;
+        }
+
+        logger.LogInformation("Subasta {AuctionId} cerrada. Ganador: {WinnerId}. Precio final: {FinalPrice}",
+            auctionId, winner?.BidderId ?? "sin pujas", auction.CurrentPrice);
+
+        return new ClosedAuctionResult(
+            auction.Id,
+            auction.Title,
+            auction.SellerId,
+            winner?.BidderId,
+            winner is null ? null : NameMasker.MaskName(winner.DisplayName),
+            auction.CurrentPrice);
+    }
+
     // ---------- Apoyo ----------
 
     // Carga la subasta y verifica en el servidor que pertenece al usuario

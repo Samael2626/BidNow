@@ -88,9 +88,12 @@ public class BidService(
 
         return ServiceResult<BidPlacedResult>.Ok(new BidPlacedResult(
             auction.Id,
+            auction.Title,
             amount,
             bidCount,
             auction.EndsAt,
+            now,
+            auction.CurrentPrice + auction.MinIncrement,
             NameMasker.MaskName(bidder!.DisplayName),
             topBid?.BidderId,
             wasExtended));

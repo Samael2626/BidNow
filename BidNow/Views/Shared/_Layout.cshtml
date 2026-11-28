@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <link rel="stylesheet" href="~/BidNow.styles.css" asp-append-version="true"/>
 </head>
-<body>
+<body data-signed-in="@(User.Identity?.IsAuthenticated == true ? "true" : "false")">
 <header>
     <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
         <div class="container-fluid">
@@ -47,6 +47,9 @@
     </main>
 </div>
 
+@* Contenedor de notificaciones en vivo (toasts de Bootstrap) *@
+<div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite"></div>
+
 <footer class="border-top footer text-muted">
     <div class="container">
         &copy; 2026 - BidNow - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
@@ -56,6 +59,8 @@
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/countdown.js" asp-append-version="true"></script>
+<script src="~/lib/microsoft-signalr/signalr.min.js"></script>
+<script src="~/js/live.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

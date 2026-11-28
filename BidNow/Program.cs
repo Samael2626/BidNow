@@ -2,8 +2,10 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using BidNow.Controllers;
 using BidNow.Data;
+using BidNow.Hubs;
 using BidNow.Models;
 using BidNow.Services;
+using BidNow.Workers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +46,11 @@ builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IBidService, BidService>();
 
+// Tiempo real y cierre automatico
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IAuctionNotifier, AuctionNotifier>();
+builder.Services.AddHostedService<AuctionCloserWorker>();
+
 // Rate limit del endpoint de pujar: ventana fija por usuario (evita spam de pujas)
 var auctionOptions = builder.Configuration.GetSection(AuctionOptions.SectionName).Get<AuctionOptions>()
                      ?? new AuctionOptions();
@@ -59,19 +66,26 @@ builder.Services.AddRateLimiter(limiter =>
                 QueueLimit = 0
             }));
 
-    // En vez de una pagina 429 en blanco, se vuelve al detalle con un mensaje
-    limiter.OnRejected = (context, _) =>
+    // En vez de una pagina 429 en blanco: JSON si la puja vino por fetch, o redirect al detalle con mensaje
+    limiter.OnRejected = async (context, cancellationToken) =>
     {
+        const string tooFast = "Estás pujando muy rápido. Espera unos segundos e intenta de nuevo.";
         var http = context.HttpContext;
+        if (http.Request.Headers[BidsController.AjaxHeader] == BidsController.AjaxHeaderValue)
+        {
+            http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            await http.Response.WriteAsJsonAsync(new { success = false, message = tooFast }, cancellationToken);
+            return;
+        }
+
         var tempData = http.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
-        tempData["Error"] = "Estás pujando muy rápido. Espera unos segundos e intenta de nuevo.";
+        tempData["Error"] = tooFast;
         tempData.Save();
         // Solo se acepta un id numerico para no construir redirecciones con texto del usuario
         var target = int.TryParse(http.GetRouteValue("id")?.ToString(), out var id)
             ? $"/Auctions/Details/{id}#bid"
             : "/";
         http.Response.Redirect(target);
-        return ValueTask.CompletedTask;
     };
 });
 
@@ -124,5 +138,7 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
     .WithStaticAssets();
+
+app.MapHub<AuctionHub>("/hubs/auction");
 
 app.Run();
