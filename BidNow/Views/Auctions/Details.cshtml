@@ -159,11 +159,16 @@
             </div>
         </div>
 
+        @if (Model.RatingPanel is not null)
+        {
+            <partial name="_RatingPanel" model="Model.RatingPanel"/>
+        }
+
         @* Vendedor y reputacion *@
         <div class="card mb-3">
             <div class="card-body">
                 <div class="small text-muted">Vendedor</div>
-                <div class="fw-semibold">@Model.Seller.DisplayName</div>
+                <a class="fw-semibold" asp-controller="Profiles" asp-action="Details" asp-route-id="@Model.SellerId">@Model.Seller.DisplayName</a>
                 <div class="small">
                     @if (Model.Seller.RatingCount == 0)
                     {
@@ -172,7 +177,7 @@
                     else
                     {
                         <span class="text-warning">&#9733;</span>
-                        <span>@Model.Seller.AverageRating!.Value.ToString("0.0") de 5</span>
+                        <span>@ColombiaFormat.Score(Model.Seller.AverageRating!.Value) de 5</span>
                         <span class="text-muted">(@Model.Seller.RatingCount @(Model.Seller.RatingCount == 1 ? "calificación" : "calificaciones"))</span>
                     }
                 </div>

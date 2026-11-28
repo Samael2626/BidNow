@@ -1,0 +1,73 @@
+@model List<MyBidRowViewModel>
+@{
+    ViewData["Title"] = "Mis pujas";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5 border rounded">
+        <p class="mb-2">Todavía no has pujado en ninguna subasta.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">Explorar subastas</a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle" id="my-bids">
+            <thead>
+            <tr>
+                <th></th>
+                <th>Subasta</th>
+                <th>Estado</th>
+                <th class="text-end">Mi puja máxima</th>
+                <th class="text-end">Precio actual</th>
+                <th>Tiempo</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model)
+            {
+                @* data-live: my-bids.js se une al grupo de cada subasta activa para actualizar en vivo *@
+                <tr data-auction-id="@row.AuctionId" data-live="@(row.IsActive && !row.IsHidden ? "true" : "false")">
+                    <td style="width: 4.5rem;">
+                        @if (row.MainImagePath is not null)
+                        {
+                            <img src="@row.MainImagePath" alt="" class="rounded object-fit-cover" style="width: 4rem; height: 3rem;"/>
+                        }
+                    </td>
+                    <td>
+                        @if (row.IsHidden)
+                        {
+                            <span>@row.Title</span>
+                            <div class="small text-muted">Oculta por moderación</div>
+                        }
+                        else
+                        {
+                            <a asp-controller="Auctions" asp-action="Details" asp-route-id="@row.AuctionId" class="fw-semibold">@row.Title</a>
+                        }
+                    </td>
+                    <td><span class="badge @row.State.ToBadgeClass()" data-role="state">@row.State.ToDisplayName()</span></td>
+                    <td class="text-end">@ColombiaFormat.Money(row.MyMaxBid)</td>
+                    <td class="text-end" data-role="price">@ColombiaFormat.Money(row.CurrentPrice)</td>
+                    <td class="small">
+                        @if (row.IsActive)
+                        {
+                            <span data-countdown data-ends-at="@row.EndsAt.ToString("o")" data-role="countdown">&nbsp;</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Finalizó el @ColombiaFormat.Date(row.EndsAt)</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/my-bids.js" asp-append-version="true"></script>
+}

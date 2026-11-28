@@ -1,0 +1,33 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Administración";
+    var metrics = new (string Label, string Value, string Css)[]
+    {
+        ("Subastas activas", Model.ActiveAuctions.ToString(), "text-success"),
+        ("Pujas de hoy", Model.BidsToday.ToString(), "text-primary"),
+        ("Usuarios registrados", Model.Users.ToString(), "text-dark"),
+        ("Usuarios bloqueados", Model.BlockedUsers.ToString(), "text-danger"),
+        ("Subastas vendidas", Model.FinishedWithWinner.ToString(), "text-dark"),
+        ("Monto total subastado", ColombiaFormat.Money(Model.TotalAuctioned), "text-success")
+    };
+}
+
+<partial name="_AdminNav"/>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+    @foreach (var metric in metrics)
+    {
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small text-muted">@metric.Label</div>
+                    <div class="fs-2 fw-bold @metric.Css">@metric.Value</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<p class="small text-muted mt-3">
+    "Pujas de hoy" cuenta desde la medianoche en hora de Colombia. "Monto total subastado" suma el precio final
+    de las subastas cerradas o entregadas que tuvieron ganador.
+</p>

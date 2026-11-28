@@ -1,0 +1,91 @@
+@model AdminAuctionsViewModel
+@{
+    ViewData["Title"] = "Subastas";
+    var statuses = new[] { AuctionStatus.Draft, AuctionStatus.Active, AuctionStatus.Closed, AuctionStatus.Delivered, AuctionStatus.Cancelled };
+}
+
+<partial name="_AdminNav"/>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Buscar por título o vendedor"/>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">Todos los estados</option>
+            @foreach (var status in statuses)
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status.ToDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+    </div>
+</form>
+
+@if (Model.Auctions.Count == 0)
+{
+    <p class="text-muted">No hay subastas con esos filtros.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th>Título</th>
+                <th>Vendedor</th>
+                <th>Estado</th>
+                <th class="text-end">Precio</th>
+                <th class="text-center">Pujas</th>
+                <th>Cierre</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var auction in Model.Auctions)
+            {
+                <tr class="@(auction.IsHidden ? "table-warning" : "")">
+                    <td>
+                        <a asp-area="" asp-controller="Auctions" asp-action="Details" asp-route-id="@auction.Id">@auction.Title</a>
+                        @if (auction.IsHidden)
+                        {
+                            <span class="badge text-bg-warning ms-1">Oculta</span>
+                        }
+                    </td>
+                    <td class="small">@auction.SellerName</td>
+                    <td><span class="badge @auction.Status.ToBadgeClass()">@auction.Status.ToDisplayName()</span></td>
+                    <td class="text-end">@ColombiaFormat.Money(auction.CurrentPrice)</td>
+                    <td class="text-center">@auction.BidCount</td>
+                    <td class="small">@ColombiaFormat.Date(auction.EndsAt)</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <form asp-action="@(auction.IsHidden ? "Show" : "Hide")" asp-route-id="@auction.Id" method="post">
+                                <input type="hidden" name="status" value="@Model.Status"/>
+                                <input type="hidden" name="q" value="@Model.Q"/>
+                                <button type="submit" class="btn btn-sm @(auction.IsHidden ? "btn-outline-success" : "btn-outline-warning")">
+                                    @(auction.IsHidden ? "Mostrar" : "Ocultar")
+                                </button>
+                            </form>
+                            @if (auction.CanCancel)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@auction.Id" method="post"
+                                      onsubmit="return confirm('¿Cancelar esta subasta? Las pujas quedan registradas pero no habrá ganador.');">
+                                    <input type="hidden" name="status" value="@Model.Status"/>
+                                    <input type="hidden" name="q" value="@Model.Q"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Auctions.Count == AdminAuctionsViewModel.MaxRows)
+    {
+        <p class="small text-muted">Se muestran las @AdminAuctionsViewModel.MaxRows más recientes. Usa los filtros para acotar.</p>
+    }
+}

@@ -29,6 +29,13 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<BlockedUserSignInManager>();
 
+// Cada minuto se revalida la cookie contra el security stamp del usuario: si un Admin
+// lo bloquea, su sesion abierta se cierra como maximo en ese tiempo (por defecto son 30 min)
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 // Un 403 (Forbid) lleva a nuestra pagina amigable en vez de la de Identity
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -45,6 +52,8 @@ builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IBidService, BidService>();
+builder.Services.AddScoped<IRatingService, RatingService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // Tiempo real y cierre automatico
 builder.Services.AddSignalR();
@@ -130,6 +139,12 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapStaticAssets();
+
+// Ruta del area de administracion (/Admin/...) antes de la ruta general
+app.MapControllerRoute(
+        name: "areas",
+        pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
         name: "default",

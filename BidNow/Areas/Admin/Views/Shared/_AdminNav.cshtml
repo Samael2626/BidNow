@@ -1,0 +1,20 @@
+@* Pestanas del panel de administracion; marca la seccion actual *@
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var tabs = new (string Controller, string Label)[]
+    {
+        ("Dashboard", "Tablero"), ("Users", "Usuarios"), ("Auctions", "Subastas"), ("Categories", "Categorías")
+    };
+}
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Administración</h1>
+</div>
+<ul class="nav nav-tabs mb-4">
+    @foreach (var tab in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(current == tab.Controller ? "active" : "")"
+               asp-area="Admin" asp-controller="@tab.Controller" asp-action="Index">@tab.Label</a>
+        </li>
+    }
+</ul>

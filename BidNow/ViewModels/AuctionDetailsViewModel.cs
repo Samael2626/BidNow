@@ -35,6 +35,12 @@ public class AuctionDetailsViewModel
 
     // El usuario actual tiene la puja mas alta
     public bool IsLeading { get; set; }
+
+    // Calificacion y entrega (solo vendedor y ganador, con la subasta ya cerrada)
+    public RatingPanelViewModel? RatingPanel { get; set; }
+
+    // Para enlazar al perfil publico del vendedor
+    public string SellerId { get; set; } = string.Empty;
     public bool IsPublic => !IsHidden && Status is AuctionStatus.Active or AuctionStatus.Closed or AuctionStatus.Delivered;
     public bool IsFinished => Status is not AuctionStatus.Active and not AuctionStatus.Draft;
 }

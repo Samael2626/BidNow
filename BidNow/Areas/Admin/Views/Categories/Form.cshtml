@@ -1,0 +1,29 @@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Nueva categoría" : "Editar categoría";
+}
+
+<partial name="_AdminNav"/>
+
+<div class="row">
+    <div class="col-md-6">
+        <h2 class="h5 mb-3">@ViewData["Title"]</h2>
+        <form asp-action="Save" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <input type="hidden" asp-for="Id"/>
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" maxlength="@Category.NameMaxLength"/>
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

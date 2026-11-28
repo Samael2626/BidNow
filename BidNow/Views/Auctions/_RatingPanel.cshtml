@@ -1,0 +1,70 @@
+@model RatingPanelViewModel
+@* Panel post-subasta para vendedor y ganador: entrega y calificacion mutua (regla 9) *@
+
+<div class="card mb-3 border-primary" id="rating">
+    <div class="card-header bg-primary-subtle fw-semibold">
+        @(Model.IsSeller ? "Vendiste este artículo" : "¡Ganaste esta subasta!")
+    </div>
+    <div class="card-body">
+        <p class="mb-2">
+            @(Model.IsSeller ? "Comprador" : "Vendedor"):
+            <a asp-controller="Profiles" asp-action="Details" asp-route-id="@Model.CounterpartId">@Model.CounterpartName</a>
+        </p>
+
+        @if (Model.Status == AuctionStatus.Delivered)
+        {
+            <div class="alert alert-primary py-2">El vendedor marcó el artículo como entregado.</div>
+        }
+        else if (Model.CanMarkDelivered)
+        {
+            <form asp-controller="Auctions" asp-action="MarkDelivered" asp-route-id="@Model.AuctionId" method="post" class="mb-3"
+                  onsubmit="return confirm('¿Confirmas que ya entregaste el artículo?');">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Marcar como entregada</button>
+            </form>
+        }
+
+        <h3 class="h6 mt-3">Tu calificación para @Model.CounterpartName</h3>
+        @if (Model.MyRating is not null)
+        {
+            <div class="mb-2">
+                <span class="text-warning">@(new string('★', Model.MyRating.Score))</span><span class="text-muted">@(new string('★', Rating.MaxScore - Model.MyRating.Score))</span>
+                @if (!string.IsNullOrEmpty(Model.MyRating.Comment))
+                {
+                    <div class="small fst-italic">"@Model.MyRating.Comment"</div>
+                }
+                <div class="small text-muted">Ya calificaste. La calificación no se puede cambiar.</div>
+            </div>
+        }
+        else
+        {
+            <form asp-controller="Ratings" asp-action="Create" asp-route-auctionId="@Model.AuctionId" method="post">
+                <div class="mb-2">
+                    <label class="form-label small" for="Score">Calificación</label>
+                    <select id="Score" name="Score" class="form-select form-select-sm" required>
+                        <option value="">Elige de 1 a 5...</option>
+                        @for (var score = Rating.MaxScore; score >= Rating.MinScore; score--)
+                        {
+                            <option value="@score">@score - @(new string('★', score))</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small" for="Comment">Comentario (opcional)</label>
+                    <textarea id="Comment" name="Comment" class="form-control form-control-sm" rows="2"
+                              maxlength="@Rating.CommentMaxLength"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Enviar calificación</button>
+            </form>
+        }
+
+        @if (Model.ReceivedRating is not null)
+        {
+            <h3 class="h6 mt-3">@Model.CounterpartName te calificó</h3>
+            <span class="text-warning">@(new string('★', Model.ReceivedRating.Score))</span><span class="text-muted">@(new string('★', Rating.MaxScore - Model.ReceivedRating.Score))</span>
+            @if (!string.IsNullOrEmpty(Model.ReceivedRating.Comment))
+            {
+                <div class="small fst-italic">"@Model.ReceivedRating.Comment"</div>
+            }
+        }
+    </div>
+</div>

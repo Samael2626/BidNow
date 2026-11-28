@@ -25,6 +25,9 @@ public interface IAuctionService
 
     Task<ServiceResult> DeleteAsync(int auctionId, string userId);
 
+    // El vendedor confirma que entrego el articulo al ganador (Closed -> Delivered)
+    Task<ServiceResult> MarkDeliveredAsync(int auctionId, string userId);
+
     Task<ServiceResult> DeleteImageAsync(int auctionId, int imageId, string userId);
 
     Task<ServiceResult> MoveImageAsync(int auctionId, int imageId, int offset, string userId);

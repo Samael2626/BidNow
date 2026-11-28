@@ -1,5 +1,6 @@
 using BidNow.Data;
 using BidNow.Models;
+using BidNow.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -98,6 +99,47 @@ public class BidService(
             topBid?.BidderId,
             wasExtended));
     }
+
+    public async Task<List<MyBidRowViewModel>> GetMyBidsAsync(string userId)
+    {
+        var rows = await db.Auctions.AsNoTracking()
+            .Where(a => a.Bids.Any(b => b.BidderId == userId))
+            .Select(a => new
+            {
+                Row = new MyBidRowViewModel
+                {
+                    AuctionId = a.Id,
+                    Title = a.Title,
+                    MainImagePath = a.Images.OrderBy(i => i.SortOrder).Select(i => i.FilePath).FirstOrDefault(),
+                    Status = a.Status,
+                    IsHidden = a.IsHidden,
+                    MyMaxBid = a.Bids.Where(b => b.BidderId == userId).Max(b => b.Amount),
+                    CurrentPrice = a.CurrentPrice,
+                    EndsAt = a.EndsAt
+                },
+                a.WinnerId,
+                LeaderId = a.Bids.OrderByDescending(b => b.Amount).Select(b => b.BidderId).FirstOrDefault()
+            })
+            .ToListAsync();
+
+        foreach (var item in rows)
+        {
+            item.Row.State = CalculateState(item.Row.Status, item.LeaderId == userId, item.WinnerId == userId);
+        }
+
+        // Primero las activas (las que terminan antes arriba), luego las finalizadas mas recientes
+        return rows.Select(r => r.Row)
+            .OrderByDescending(r => r.IsActive)
+            .ThenBy(r => r.IsActive ? r.EndsAt.Ticks : -r.EndsAt.Ticks)
+            .ToList();
+    }
+
+    private static MyBidState CalculateState(AuctionStatus status, bool isLeader, bool isWinner) => status switch
+    {
+        AuctionStatus.Active => isLeader ? MyBidState.Winning : MyBidState.Outbid,
+        AuctionStatus.Closed or AuctionStatus.Delivered => isWinner ? MyBidState.Won : MyBidState.Lost,
+        _ => MyBidState.Cancelled
+    };
 
     // Reglas 1 a 4. Devuelve el mensaje de error o null si la puja es valida.
     private string? Validate(Auction auction, string userId, bool? bidderIsBlocked, string? leaderId,

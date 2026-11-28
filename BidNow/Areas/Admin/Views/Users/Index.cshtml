@@ -1,0 +1,79 @@
+@model List<AdminUserRow>
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<partial name="_AdminNav"/>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="search" name="q" value="@ViewData["Q"]" class="form-control" placeholder="Buscar por nombre o correo"/>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Buscar</button>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No hay usuarios que coincidan.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Registro</th>
+                <th class="text-center">Subastas</th>
+                <th class="text-center">Pujas</th>
+                <th>Estado</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var user in Model)
+            {
+                <tr class="@(user.IsBlocked ? "table-danger" : "")">
+                    <td>
+                        <a asp-area="" asp-controller="Profiles" asp-action="Details" asp-route-id="@user.Id">@user.DisplayName</a>
+                        @if (user.IsAdmin)
+                        {
+                            <span class="badge text-bg-dark ms-1">Admin</span>
+                        }
+                    </td>
+                    <td class="small">@user.Email</td>
+                    <td class="small">@ColombiaFormat.Date(user.CreatedAt)</td>
+                    <td class="text-center">@user.AuctionCount</td>
+                    <td class="text-center">@user.BidCount</td>
+                    <td>
+                        <span class="badge @(user.IsBlocked ? "text-bg-danger" : "text-bg-success")">
+                            @(user.IsBlocked ? "Bloqueado" : "Activo")
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        @if (!user.IsAdmin)
+                        {
+                            if (user.IsBlocked)
+                            {
+                                <form asp-action="Unblock" asp-route-id="@user.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Desbloquear</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="Block" asp-route-id="@user.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('¿Bloquear a este usuario? Sus subastas activas se ocultarán y no podrá pujar ni iniciar sesión.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Bloquear</button>
+                                </form>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

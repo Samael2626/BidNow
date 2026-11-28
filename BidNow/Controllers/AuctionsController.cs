@@ -10,7 +10,10 @@ namespace BidNow.Controllers;
 // Gestion de subastas del vendedor. Controlador delgado: valida el formulario,
 // llama al servicio y traduce el resultado a vista, redirect, 404 o 403.
 [Authorize]
-public class AuctionsController(IAuctionService auctionService, ICatalogService catalogService) : Controller
+public class AuctionsController(
+    IAuctionService auctionService,
+    ICatalogService catalogService,
+    IRatingService ratingService) : Controller
 {
     // 5 imagenes de 3 MB mas el resto del formulario, con margen
     private const long MaxUploadRequestBytes = 20 * 1024 * 1024;
@@ -24,7 +27,18 @@ public class AuctionsController(IAuctionService auctionService, ICatalogService 
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var details = await catalogService.GetDetailsAsync(id, userId, User.IsInRole(AppRoles.Admin));
-        return details is null ? NotFound() : View(details);
+        if (details is null)
+        {
+            return NotFound();
+        }
+
+        // Panel de calificacion y entrega: solo para vendedor y ganador de una subasta cerrada
+        if (userId is not null && details.IsFinished)
+        {
+            details.RatingPanel = await ratingService.GetPanelAsync(id, userId);
+        }
+
+        return View(details);
     }
 
     [HttpGet]
@@ -117,6 +131,21 @@ public class AuctionsController(IAuctionService auctionService, ICatalogService 
     {
         var result = await auctionService.CancelAsync(id, CurrentUserId, User.IsInRole(AppRoles.Admin));
         return RedirectWithMessage(result, "Subasta cancelada.", nameof(MyAuctions), id);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkDelivered(int id)
+    {
+        var result = await auctionService.MarkDeliveredAsync(id, CurrentUserId);
+        if (result.ErrorType is ServiceErrorType.NotFound or ServiceErrorType.Forbidden)
+        {
+            return ToErrorResponse(result);
+        }
+
+        TempData[result.Succeeded ? "Success" : "Error"] =
+            result.Succeeded ? "Marcaste la subasta como entregada." : result.Error;
+        return RedirectToAction(nameof(Details), null, new { id }, "rating");
     }
 
     [HttpPost]

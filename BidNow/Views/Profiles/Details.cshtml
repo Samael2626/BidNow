@@ -1,0 +1,65 @@
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = Model.DisplayName;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h1 class="h3 mb-1">@Model.DisplayName</h1>
+                <div class="text-muted small mb-3">Miembro desde @ColombiaFormat.MonthYear(Model.MemberSince)</div>
+                <div class="d-flex flex-wrap gap-4">
+                    <div>
+                        <div class="small text-muted">Reputación</div>
+                        @if (Model.RatingCount == 0)
+                        {
+                            <div class="fs-5 text-muted">Sin calificaciones</div>
+                        }
+                        else
+                        {
+                            <div class="fs-5">
+                                <span class="text-warning">&#9733;</span> @ColombiaFormat.Score(Model.AverageRating!.Value) de 5
+                            </div>
+                        }
+                    </div>
+                    <div>
+                        <div class="small text-muted">Calificaciones</div>
+                        <div class="fs-5">@Model.RatingCount</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Ventas concretadas</div>
+                        <div class="fs-5">@Model.AuctionsSold</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h5">Últimas calificaciones recibidas</h2>
+        @if (Model.RecentRatings.Count == 0)
+        {
+            <p class="text-muted">Todavía nadie ha calificado a este usuario.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var rating in Model.RecentRatings)
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <span>
+                                <span class="text-warning">@(new string('★', rating.Score))</span><span class="text-muted">@(new string('★', Rating.MaxScore - rating.Score))</span>
+                                <span class="small text-muted ms-2">de @rating.FromName · @rating.AuctionTitle</span>
+                            </span>
+                            <span class="small text-muted">@ColombiaFormat.Date(rating.CreatedAt)</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(rating.Comment))
+                        {
+                            <div class="mt-1">@rating.Comment</div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

@@ -33,6 +33,15 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Auctions" asp-action="MyAuctions">Mis subastas</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Bids" asp-action="Mine">Mis pujas</a>
+                        </li>
+                    }
+                    @if (User.IsInRole(AppRoles.Admin))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-danger fw-semibold" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Administración</a>
+                        </li>
                     }
                 </ul>
                 <partial name="_LoginPartial"/>

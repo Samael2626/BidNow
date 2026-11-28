@@ -17,7 +17,13 @@ public static class ColombiaFormat
 
     public static string Date(DateTime utc) => ToLocal(utc).ToString("dd/MM/yyyy h:mm tt", Culture);
 
+    // Medianoche de hoy en Colombia, expresada en UTC (para contar "pujas del dia")
+    public static DateTime StartOfTodayUtc() => ToUtc(ToLocal(DateTime.UtcNow).Date);
+
     public static string MonthYear(DateTime utc) => ToLocal(utc).ToString("MMMM 'de' yyyy", Culture);
+
+    // Promedio de calificacion con formato colombiano fijo (ej. "4,5"), sin depender de la cultura del PC
+    public static string Score(double average) => average.ToString("0.0", Culture);
 
     public static string Money(long pesos) => "$ " + pesos.ToString("N0", Culture);
 }

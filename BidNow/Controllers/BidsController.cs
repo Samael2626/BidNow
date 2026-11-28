@@ -20,6 +20,13 @@ public class BidsController(IBidService bidService, IAuctionNotifier notifier) :
 
     private bool IsAjax => Request.Headers[AjaxHeader] == AjaxHeaderValue;
 
+    [HttpGet]
+    public async Task<IActionResult> Mine()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        return View(await bidService.GetMyBidsAsync(userId));
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(RateLimitPolicy)]

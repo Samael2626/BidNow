@@ -8,7 +8,6 @@ namespace BidNow.Services;
 
 public class CatalogService(ApplicationDbContext db) : ICatalogService
 {
-    private const string LikeEscape = "\\";
 
     // Estados que ve el publico. Draft y Cancelled nunca salen en el catalogo.
     private static readonly AuctionStatus[] FinishedStatuses = [AuctionStatus.Closed, AuctionStatus.Delivered];
@@ -76,10 +75,10 @@ public class CatalogService(ApplicationDbContext db) : ICatalogService
         {
             term = term.Length > CatalogQuery.MaxSearchLength ? term[..CatalogQuery.MaxSearchLength] : term;
             // LIKE parametrizado; se escapan % y _ para que el usuario busque texto literal
-            var pattern = $"%{EscapeLike(term)}%";
+            var pattern = SqlLike.Contains(term);
             auctions = auctions.Where(a =>
-                EF.Functions.Like(a.Title, pattern, LikeEscape) ||
-                EF.Functions.Like(a.Description, pattern, LikeEscape));
+                EF.Functions.Like(a.Title, pattern, SqlLike.Escape) ||
+                EF.Functions.Like(a.Description, pattern, SqlLike.Escape));
         }
 
         return auctions;
@@ -93,10 +92,6 @@ public class CatalogService(ApplicationDbContext db) : ICatalogService
         _ => auctions.OrderBy(a => a.EndsAt).ThenBy(a => a.Id)
     };
 
-    private static string EscapeLike(string value) =>
-        value.Replace(LikeEscape, LikeEscape + LikeEscape)
-            .Replace("%", LikeEscape + "%")
-            .Replace("_", LikeEscape + "_");
 
     public async Task<AuctionDetailsViewModel?> GetDetailsAsync(int auctionId, string? userId, bool isAdmin)
     {
@@ -132,6 +127,7 @@ public class CatalogService(ApplicationDbContext db) : ICatalogService
 
         var model = details.Model;
         model.IsOwner = userId is not null && details.SellerId == userId;
+        model.SellerId = details.SellerId;
 
         // Lo que no es publico solo lo ven su duenio y el admin; para el resto "no existe" (404)
         if (!model.IsPublic && !model.IsOwner && !isAdmin)

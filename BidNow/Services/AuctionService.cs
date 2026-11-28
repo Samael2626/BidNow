@@ -266,6 +266,32 @@ public class AuctionService(
         return result;
     }
 
+    public async Task<ServiceResult> MarkDeliveredAsync(int auctionId, string userId)
+    {
+        var loaded = await LoadOwnedAsync(auctionId, userId, includeImages: false);
+        if (!loaded.Succeeded)
+        {
+            return loaded;
+        }
+
+        var auction = loaded.Value!;
+        if (auction.Status != AuctionStatus.Closed || auction.WinnerId is null)
+        {
+            return ServiceResult.Fail("Solo se marca como entregada una subasta cerrada con ganador.");
+        }
+
+        auction.Status = AuctionStatus.Delivered;
+        auction.Version++;
+
+        var result = await SaveWithConcurrencyAsync();
+        if (result.Succeeded)
+        {
+            logger.LogInformation("Subasta {AuctionId} marcada como entregada", auctionId);
+        }
+
+        return result;
+    }
+
     // ---------- Imagenes ----------
 
     public async Task<ServiceResult> DeleteImageAsync(int auctionId, int imageId, string userId)
