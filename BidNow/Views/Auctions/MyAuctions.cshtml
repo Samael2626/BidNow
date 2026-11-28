@@ -1,0 +1,109 @@
+@model MyAuctionsViewModel
+@{
+    ViewData["Title"] = "Mis subastas";
+    var filters = new AuctionStatus?[]
+    {
+        null, AuctionStatus.Draft, AuctionStatus.Active, AuctionStatus.Closed,
+        AuctionStatus.Delivered, AuctionStatus.Cancelled
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-primary">Publicar artículo</a>
+</div>
+
+@* Filtro por estado con el conteo de cada uno *@
+<ul class="nav nav-pills mb-3 flex-wrap">
+    @foreach (var filter in filters)
+    {
+        var count = filter is null ? Model.TotalCount : Model.CountByStatus.GetValueOrDefault(filter.Value);
+        var label = filter?.ToDisplayName() ?? "Todas";
+        <li class="nav-item">
+            <a class="nav-link @(Model.StatusFilter == filter ? "active" : "")"
+               asp-action="MyAuctions" asp-route-status="@filter">
+                @label <span class="badge text-bg-light">@count</span>
+            </a>
+        </li>
+    }
+</ul>
+
+@if (Model.Auctions.Count == 0)
+{
+    <div class="text-center text-muted py-5 border rounded">
+        <p class="mb-2">No tienes subastas @(Model.StatusFilter is null ? "" : "en este estado").</p>
+        <a asp-action="Create" class="btn btn-outline-primary btn-sm">Publicar mi primer artículo</a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+            <tr>
+                <th></th>
+                <th>Título</th>
+                <th>Estado</th>
+                <th class="text-end">Precio actual</th>
+                <th class="text-center">Pujas</th>
+                <th>Cierre</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var auction in Model.Auctions)
+            {
+                <tr>
+                    <td style="width: 4.5rem;">
+                        @if (auction.MainImagePath is not null)
+                        {
+                            <img src="@auction.MainImagePath" alt="" class="rounded object-fit-cover" style="width: 4rem; height: 3rem;"/>
+                        }
+                        else
+                        {
+                            <div class="rounded bg-light border" style="width: 4rem; height: 3rem;"></div>
+                        }
+                    </td>
+                    <td>
+                        <div class="fw-semibold">@auction.Title</div>
+                        <div class="small text-muted">@auction.CategoryName</div>
+                    </td>
+                    <td><span class="badge @auction.Status.ToBadgeClass()">@auction.Status.ToDisplayName()</span></td>
+                    <td class="text-end">@ColombiaFormat.Money(auction.CurrentPrice)</td>
+                    <td class="text-center">@auction.BidCount</td>
+                    <td class="small">@ColombiaFormat.Date(auction.EndsAt)</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            @if (auction.CanEdit)
+                            {
+                                <a asp-action="Edit" asp-route-id="@auction.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                            }
+                            @if (auction.CanPublish)
+                            {
+                                <form asp-action="Publish" asp-route-id="@auction.Id" method="post"
+                                      onsubmit="return confirm('Al publicar ya no podrás editar la subasta. ¿Continuar?');">
+                                    <button type="submit" class="btn btn-sm btn-success">Publicar</button>
+                                </form>
+                            }
+                            @if (auction.CanDelete)
+                            {
+                                <form asp-action="Delete" asp-route-id="@auction.Id" method="post"
+                                      onsubmit="return confirm('¿Eliminar este borrador? No se puede deshacer.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                </form>
+                            }
+                            @if (auction.CanCancel)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@auction.Id" method="post"
+                                      onsubmit="return confirm('¿Cancelar esta subasta?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Cancelar</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

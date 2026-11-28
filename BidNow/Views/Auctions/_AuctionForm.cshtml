@@ -1,0 +1,69 @@
+@model AuctionFormViewModel
+@* Campos comunes de Crear y Editar. El <form> lo pone la vista que incluye este parcial. *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" maxlength="@Auction.TitleMaxLength"/>
+    <span asp-validation-for="Title" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="5" maxlength="@Auction.DescriptionMaxLength"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" class="form-select"
+                asp-items="@(new SelectList(Model.Categories, nameof(CategoryOption.Id), nameof(CategoryOption.Name)))">
+            <option value="">Selecciona...</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="EndsAtLocal" class="form-label"></label>
+        <input asp-for="EndsAtLocal" class="form-control" type="datetime-local"
+               asp-format="{0:yyyy-MM-ddTHH:mm}"/>
+        <span asp-validation-for="EndsAtLocal" class="text-danger"></span>
+        <div class="form-text">La subasta empieza al publicarla y debe durar al menos una hora.</div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="StartingPrice" class="form-label"></label>
+        <input asp-for="StartingPrice" class="form-control" type="number" min="@AuctionFormViewModel.MinPrice" step="1"/>
+        <span asp-validation-for="StartingPrice" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="MinIncrement" class="form-label"></label>
+        <input asp-for="MinIncrement" class="form-control" type="number" min="1" step="1"/>
+        <span asp-validation-for="MinIncrement" class="text-danger"></span>
+    </div>
+</div>
+
+@{
+    var remaining = Model.MaxImages - Model.ExistingImages.Count;
+}
+@if (remaining > 0)
+{
+    <div class="mb-3">
+        <label asp-for="NewImages" class="form-label"></label>
+        <input asp-for="NewImages" type="file" class="form-control" multiple
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+               data-max-files="@remaining" data-max-mb="@Model.MaxImageMb" data-preview="#image-preview"/>
+        <div class="form-text">
+            JPG, PNG o WEBP. Máximo @Model.MaxImageMb MB por imagen. Puedes agregar @remaining más.
+        </div>
+        <div id="image-upload-error" class="text-danger small mt-1"></div>
+        <div id="image-preview" class="d-flex flex-wrap gap-2 mt-2"></div>
+    </div>
+}
+else
+{
+    <p class="text-muted">Ya tienes el máximo de @Model.MaxImages imágenes. Elimina alguna para subir otra.</p>
+}

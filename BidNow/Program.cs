@@ -28,7 +28,21 @@ builder.Services.Configure<AuctionOptions>(builder.Configuration.GetSection(Auct
 builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
 builder.Services.AddScoped<DbSeeder>();
 
-builder.Services.AddControllersWithViews();
+// Servicios de negocio (inyeccion por interfaz)
+builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<IAuctionService, AuctionService>();
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // Mensajes de model binding en espanol (ej. cuando llega texto en un campo numerico)
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustNotBeNullAccessor(_ => "Este campo es obligatorio.");
+    messages.SetMissingBindRequiredValueAccessor(field => $"Falta el valor de {field}.");
+    messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"El valor '{value}' no es válido para {field}.");
+    messages.SetValueIsInvalidAccessor(value => $"El valor '{value}' no es válido.");
+    messages.SetValueMustBeANumberAccessor(field => $"{field} debe ser un número.");
+    messages.SetUnknownValueIsInvalidAccessor(field => $"El valor de {field} no es válido.");
+});
 
 var app = builder.Build();
 

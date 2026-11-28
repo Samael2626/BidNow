@@ -1,0 +1,100 @@
+@model AuctionFormViewModel
+@{
+    ViewData["Title"] = "Editar subasta";
+    var isDraft = Model.Status == AuctionStatus.Draft;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+            <span class="badge @Model.Status.ToBadgeClass()">@Model.Status.ToDisplayName()</span>
+        </div>
+
+        @if (!isDraft)
+        {
+            <div class="alert alert-info">Esta subasta ya no está en borrador y no se puede editar.</div>
+        }
+
+        @* Imagenes actuales: cada accion es un formulario POST propio (no se pueden anidar formularios) *@
+        <h2 class="h5">Imágenes</h2>
+        @if (Model.ExistingImages.Count == 0)
+        {
+            <p class="text-muted">Esta subasta todavía no tiene imágenes.</p>
+        }
+        <div class="d-flex flex-wrap gap-3 mb-4">
+            @for (var i = 0; i < Model.ExistingImages.Count; i++)
+            {
+                var image = Model.ExistingImages[i];
+                <div class="card" style="width: 10rem;">
+                    <img src="@image.FilePath" class="card-img-top object-fit-cover" style="height: 7rem;" alt="Imagen @(i + 1)"/>
+                    <div class="card-body p-2">
+                        @if (i == 0)
+                        {
+                            <span class="badge text-bg-primary mb-1">Principal</span>
+                        }
+                        @if (isDraft)
+                        {
+                            <div class="d-flex gap-1">
+                                <form asp-action="MoveImage" method="post">
+                                    <input type="hidden" name="id" value="@Model.Id"/>
+                                    <input type="hidden" name="imageId" value="@image.Id"/>
+                                    <input type="hidden" name="offset" value="-1"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover a la izquierda"
+                                            disabled="@(i == 0)">&larr;</button>
+                                </form>
+                                <form asp-action="MoveImage" method="post">
+                                    <input type="hidden" name="id" value="@Model.Id"/>
+                                    <input type="hidden" name="imageId" value="@image.Id"/>
+                                    <input type="hidden" name="offset" value="1"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mover a la derecha"
+                                            disabled="@(i == Model.ExistingImages.Count - 1)">&rarr;</button>
+                                </form>
+                                <form asp-action="DeleteImage" method="post" class="ms-auto"
+                                      onsubmit="return confirm('¿Eliminar esta imagen?');">
+                                    <input type="hidden" name="id" value="@Model.Id"/>
+                                    <input type="hidden" name="imageId" value="@image.Id"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">&times;</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (isDraft)
+        {
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                <partial name="_AuctionForm" model="Model"/>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <a asp-action="MyAuctions" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </form>
+
+            <hr class="my-4"/>
+
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="Publish" asp-route-id="@Model.Id" method="post"
+                      onsubmit="return confirm('Al publicar ya no podrás editar la subasta. ¿Continuar?');">
+                    <button type="submit" class="btn btn-success">Publicar subasta</button>
+                </form>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                      onsubmit="return confirm('¿Eliminar este borrador? No se puede deshacer.');">
+                    <button type="submit" class="btn btn-outline-danger">Eliminar borrador</button>
+                </form>
+            </div>
+            <p class="form-text">Guarda los cambios antes de publicar: publicar usa los datos guardados.</p>
+        }
+        else
+        {
+            <a asp-action="MyAuctions" class="btn btn-outline-secondary">Volver a mis subastas</a>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+    <script src="~/js/auction-form.js" asp-append-version="true"></script>
+}
