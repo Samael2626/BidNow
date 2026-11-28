@@ -19,7 +19,7 @@ Ahora estás en la raíz del repositorio, donde está este README. Entra al proy
 cd BidNow
 ```
 
-**2. Compilar, probar y arrancar.** Ejecuta desde la carpeta que contiene `BidNow.slnx`. En la salida del primer comando debe aparecer un SDK `10.0.x`.
+**2. Compilar, probar y arrancar.** Ejecuta desde la carpeta que contiene `BidNow.slnx`. Copia solo los comandos del bloque siguiente. El primero debe mostrar un SDK de la serie 10.0.
 
 ```powershell
 dotnet --list-sdks
@@ -28,7 +28,7 @@ dotnet test BidNow.slnx --no-build
 dotnet run --launch-profile http
 ```
 
-Abre http://localhost:5198. El perfil local activa Development, aplica las migraciones de EF Core a SQLite y carga los datos de prueba. No requiere servidor de base de datos. Para ensayar con relojes nuevos sin borrar tu base, ejecuta estas dos líneas desde la carpeta del proyecto:
+Abre http://localhost:15398. El perfil local activa Development, aplica las migraciones de EF Core a SQLite y carga los datos de prueba. No requiere servidor de base de datos. Para ensayar con relojes nuevos sin borrar tu base, ejecuta estas dos líneas desde la carpeta del proyecto:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Data Source=demo-$([guid]::NewGuid()).db"
@@ -39,9 +39,9 @@ Laura, Carlos y Sofía entran con el correo de su usuario (por ejemplo, `laura@b
 
 ## Cómo comprobar el servidor
 
-Deja abierta la consola de `dotnet run`. Cuando aparezca `Now listening on`, abre [el catálogo local](http://localhost:5198). Desde otra consola puedes ejecutar `(Invoke-WebRequest http://localhost:5198 -UseBasicParsing).StatusCode`; el resultado esperado es `200`. Para detener el servidor pulsa **Ctrl+C** en la primera consola. Si vuelves a arrancar con la misma base, las pujas y entregas persisten.
+Deja abierta la consola de `dotnet run`. Cuando aparezca `Now listening on`, abre [el catálogo local](http://localhost:15398). Desde otra consola puedes ejecutar `(Invoke-WebRequest http://localhost:15398 -UseBasicParsing).StatusCode`; el resultado esperado es `200`. Para detener el servidor pulsa **Ctrl+C** en la primera consola. Si vuelves a arrancar con la misma base, las pujas y entregas persisten.
 
-Si aparece un error de proyecto inexistente, ejecuta `Get-ChildItem BidNow.slnx` para comprobar la carpeta. Si el puerto 5198 está ocupado, detén la instancia anterior o ejecuta `dotnet run --launch-profile http -- --urls http://localhost:5200` y abre ese puerto. Si la cámara ya terminó, usa la orden de base nueva indicada arriba. Para volver a la base habitual, detén la app, ejecuta `Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue` y arráncala otra vez.
+Si aparece un error de proyecto inexistente, ejecuta `Get-ChildItem BidNow.slnx` para comprobar la carpeta. Si el puerto 15398 está ocupado o Windows lo tiene reservado, detén la instancia anterior o ejecuta `dotnet run --launch-profile http -- --urls http://localhost:15399` y abre ese puerto. Si la cámara ya terminó, usa la orden de base nueva indicada arriba. Para volver a la base habitual, detén la app, ejecuta `Remove-Item Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue` y arráncala otra vez.
 
 ## Pruebas manuales por función
 
