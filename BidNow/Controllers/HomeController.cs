@@ -1,8 +1,8 @@
 using System.Diagnostics;
+using BidNow.ViewModels;
 using Microsoft.AspNetCore.Mvc;
-using WebApplication1.Models;
 
-namespace WebApplication1.Controllers;
+namespace BidNow.Controllers;
 
 public class HomeController : Controller
 {
