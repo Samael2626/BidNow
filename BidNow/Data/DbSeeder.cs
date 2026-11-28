@@ -206,61 +206,71 @@ public class DbSeeder(
         new("iPhone 13 128 GB",
             "iPhone 13 color azul, 128 GB, batería al 87 %. Incluye caja y cable original. Sin golpes.",
             "Tecnología", "laura", 1_500_000, 50_000, AuctionStatus.Active, -20, 26,
-            ["iphone-1.svg", "iphone-2.svg"],
+            ["iphone-1.jpg", "iphone-2.svg"],
             [("carlos", 1_500_000), ("sofia", 1_550_000), ("carlos", 1_650_000)]),
 
         new("Bicicleta de ruta talla 54",
             "Marco de aluminio, grupo Shimano Claris de 16 velocidades. Mantenimiento al día.",
             "Deportes", "carlos", 2_800_000, 100_000, AuctionStatus.Active, -48, 3,
-            ["bicicleta-1.svg", "bicicleta-2.svg"],
+            ["bicicleta-1.jpg", "bicicleta-2.svg"],
             [("laura", 2_800_000), ("sofia", 2_900_000), ("laura", 3_000_000), ("sofia", 3_200_000)]),
 
         new("Sofá cama tres puestos",
             "Sofá cama gris en tela antifluidos. Se entrega desarmado. Recoger en Medellín.",
             "Hogar", "laura", 600_000, 20_000, AuctionStatus.Active, -5, 48,
-            ["sofa-1.svg"],
+            ["sofa-1.jpg"],
             []),
 
         new("Chaqueta de cuero vintage",
             "Chaqueta de cuero genuino talla M, estilo años 80. Muy buen estado.",
             "Moda", "carlos", 250_000, 10_000, AuctionStatus.Active, -30, 0.5,
-            ["chaqueta-1.svg"],
+            ["chaqueta-1.jpg"],
             [("sofia", 250_000), ("laura", 270_000)]),
 
         new("Colección de monedas antiguas de Colombia",
             "Lote de 25 monedas colombianas entre 1940 y 1980, con estuche.",
             "Coleccionables", "laura", 400_000, 20_000, AuctionStatus.Active, -10, 120,
-            ["monedas-1.svg"],
+            ["monedas-1.jpg"],
             [("sofia", 400_000)]),
 
         new("Óleo sobre lienzo: paisaje cafetero",
             "Pintura original de 60 x 80 cm firmada por el autor. Incluye marco en madera.",
             "Arte", "carlos", 900_000, 50_000, AuctionStatus.Active, -2, 96,
-            ["oleo-1.svg"],
+            ["oleo-1.jpg"],
             []),
 
         new("Consola PlayStation 5 con dos controles",
             "PS5 edición con lector de discos, dos controles DualSense y tres juegos físicos.",
             "Tecnología", "sofia", 2_000_000, 50_000, AuctionStatus.Active, -36, 24,
-            ["ps5-1.svg", "ps5-2.svg"],
+            ["ps5-1.jpg", "ps5-2.svg"],
             [("carlos", 2_000_000), ("laura", 2_050_000), ("carlos", 2_150_000), ("laura", 2_200_000)]),
 
         new("Lámpara de pie estilo industrial",
             "Lámpara de pie en metal negro con bombillo vintage incluido. Altura 1,60 m.",
             "Hogar", "sofia", 150_000, 5_000, AuctionStatus.Active, -12, 10,
-            ["lampara-1.svg"],
+            ["lampara-1.jpg"],
             [("carlos", 150_000), ("laura", 160_000)]),
 
         new("Vinilos clásicos de salsa (lote de 10)",
             "Diez discos de vinilo de salsa clásica de los 70, en buen estado y con carátula original.",
             "Libros y música", "sofia", 300_000, 10_000, AuctionStatus.Closed, -120, -24,
-            ["vinilos-1.svg"],
+            ["vinilos-1.jpg"],
             [("laura", 300_000), ("carlos", 320_000), ("laura", 350_000)]),
 
         new("Casco de moto certificado talla M",
             "Casco integral certificado, visor antiempañante. Sin caídas. Borrador sin publicar.",
             "Vehículos", "carlos", 180_000, 10_000, AuctionStatus.Draft, 24, 24 * 8,
-            ["casco-1.svg"],
-            [])
+            ["casco-1.jpg"],
+            []),
+
+        new("Cámara digital con objetivo",
+            "Cámara con correa y objetivo incluidos. Se entrega con batería cargada.",
+            "Tecnología", "sofia", 850_000, 25_000, AuctionStatus.Active, -4, 2.0 / 60,
+            ["camara.jpg"], []),
+
+        new("Audífonos de diadema",
+            "Audífonos acolchados para escuchar música en casa.",
+            "Tecnología", "carlos", 120_000, 5_000, AuctionStatus.Active, -6, 3.0 / 60,
+            ["audifonos.jpg"], [("laura", 120_000)])
     ];
 }
