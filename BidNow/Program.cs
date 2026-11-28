@@ -23,6 +23,12 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager<BlockedUserSignInManager>();
 
+// Un 403 (Forbid) lleva a nuestra pagina amigable en vez de la de Identity
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.AccessDeniedPath = "/Home/HttpStatus/403";
+});
+
 // Configuracion de negocio y de seed
 builder.Services.Configure<AuctionOptions>(builder.Configuration.GetSection(AuctionOptions.SectionName));
 builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.SectionName));
@@ -31,6 +37,7 @@ builder.Services.AddScoped<DbSeeder>();
 // Servicios de negocio (inyeccion por interfaz)
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -59,6 +66,9 @@ else
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// Respuestas vacias con codigo de error (ej. NotFound()) se re-ejecutan contra la pagina amigable
+app.UseStatusCodePagesWithReExecute("/Home/HttpStatus/{0}");
 
 app.UseHttpsRedirection();
 app.UseRouting();

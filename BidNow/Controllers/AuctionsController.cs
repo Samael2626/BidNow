@@ -10,12 +10,22 @@ namespace BidNow.Controllers;
 // Gestion de subastas del vendedor. Controlador delgado: valida el formulario,
 // llama al servicio y traduce el resultado a vista, redirect, 404 o 403.
 [Authorize]
-public class AuctionsController(IAuctionService auctionService) : Controller
+public class AuctionsController(IAuctionService auctionService, ICatalogService catalogService) : Controller
 {
     // 5 imagenes de 3 MB mas el resto del formulario, con margen
     private const long MaxUploadRequestBytes = 20 * 1024 * 1024;
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    // Detalle publico: lo ve cualquiera, incluso sin sesion
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Details(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var details = await catalogService.GetDetailsAsync(id, userId, User.IsInRole(AppRoles.Admin));
+        return details is null ? NotFound() : View(details);
+    }
 
     [HttpGet]
     public async Task<IActionResult> MyAuctions(AuctionStatus? status)

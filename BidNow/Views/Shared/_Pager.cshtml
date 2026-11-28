@@ -1,0 +1,25 @@
+@model CatalogViewModel
+@* Paginacion que conserva filtros, busqueda y orden *@
+@if (Model.TotalPages > 1)
+{
+    var page = Model.Query.Page;
+    <nav aria-label="Paginación">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(page <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-controller="Home" asp-action="Index"
+                   asp-all-route-data="@Model.Query.ToRouteValues(page - 1)">Anterior</a>
+            </li>
+            @for (var i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == page ? "active" : "")">
+                    <a class="page-link" asp-controller="Home" asp-action="Index"
+                       asp-all-route-data="@Model.Query.ToRouteValues(i)">@i</a>
+                </li>
+            }
+            <li class="page-item @(page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-controller="Home" asp-action="Index"
+                   asp-all-route-data="@Model.Query.ToRouteValues(page + 1)">Siguiente</a>
+            </li>
+        </ul>
+    </nav>
+}

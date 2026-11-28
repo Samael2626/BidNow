@@ -17,5 +17,7 @@ public static class ColombiaFormat
 
     public static string Date(DateTime utc) => ToLocal(utc).ToString("dd/MM/yyyy h:mm tt", Culture);
 
+    public static string MonthYear(DateTime utc) => ToLocal(utc).ToString("MMMM 'de' yyyy", Culture);
+
     public static string Money(long pesos) => "$ " + pesos.ToString("N0", Culture);
 }

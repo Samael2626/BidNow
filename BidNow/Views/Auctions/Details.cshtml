@@ -1,0 +1,179 @@
+@model AuctionDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var isActive = Model.Status == AuctionStatus.Active;
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+}
+
+@if (!Model.IsPublic)
+{
+    <div class="alert alert-warning">
+        Vista previa: esta subasta <strong>no es visible para el público</strong>
+        (@Model.Status.ToDisplayName()@(Model.IsHidden ? ", oculta por moderación" : "")).
+    </div>
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Subastas</a></li>
+        <li class="breadcrumb-item">@Model.CategoryName</li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    @* Galeria *@
+    <div class="col-lg-7">
+        @if (Model.ImagePaths.Count == 0)
+        {
+            <div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="height: 24rem;">
+                Sin imágenes
+            </div>
+        }
+        else
+        {
+            <div id="gallery" class="carousel slide border rounded overflow-hidden bg-dark">
+                @if (Model.ImagePaths.Count > 1)
+                {
+                    <div class="carousel-indicators">
+                        @for (var i = 0; i < Model.ImagePaths.Count; i++)
+                        {
+                            <button type="button" data-bs-target="#gallery" data-bs-slide-to="@i"
+                                    class="@(i == 0 ? "active" : "")" aria-label="Imagen @(i + 1)"></button>
+                        }
+                    </div>
+                }
+                <div class="carousel-inner">
+                    @for (var i = 0; i < Model.ImagePaths.Count; i++)
+                    {
+                        <div class="carousel-item @(i == 0 ? "active" : "")">
+                            <img src="@Model.ImagePaths[i]" class="d-block w-100 object-fit-contain" style="height: 24rem;"
+                                 alt="@Model.Title, imagen @(i + 1)"/>
+                        </div>
+                    }
+                </div>
+                @if (Model.ImagePaths.Count > 1)
+                {
+                    <button class="carousel-control-prev" type="button" data-bs-target="#gallery" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Anterior</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#gallery" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Siguiente</span>
+                    </button>
+                }
+            </div>
+        }
+
+        <h2 class="h5 mt-4">Descripción</h2>
+        @* Razor escapa el texto; white-space conserva los saltos de linea sin usar Html.Raw *@
+        <p style="white-space: pre-line;">@Model.Description</p>
+    </div>
+
+    @* Panel de precio *@
+    <div class="col-lg-5">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge text-bg-light border">@Model.CategoryName</span>
+            <span class="badge @Model.Status.ToBadgeClass()">@Model.Status.ToDisplayName()</span>
+        </div>
+        <h1 class="h3">@Model.Title</h1>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="text-muted small">@(Model.BidCount == 0 ? "Precio inicial" : "Precio actual")</div>
+                <div class="display-6 fw-bold">@ColombiaFormat.Money(Model.CurrentPrice)</div>
+                <div class="small text-muted mb-3">
+                    @(Model.BidCount == 1 ? "1 puja" : $"{Model.BidCount} pujas")
+                    · Incremento mínimo @ColombiaFormat.Money(Model.MinIncrement)
+                </div>
+
+                @if (isActive)
+                {
+                    <div class="mb-1 small text-muted">Termina en</div>
+                    <div class="fs-4 fw-semibold" data-countdown data-ends-at="@Model.EndsAt.ToString("o")">&nbsp;</div>
+                    <div class="small text-muted mb-3">Cierre: @ColombiaFormat.Date(Model.EndsAt) (hora de Colombia)</div>
+
+                    <div class="border-top pt-3">
+                        <div class="small text-muted">Próxima puja mínima</div>
+                        <div class="fs-5 fw-semibold mb-2">@ColombiaFormat.Money(Model.MinNextBid)</div>
+                        @if (!isSignedIn)
+                        {
+                            <a class="btn btn-primary w-100" asp-area="Identity" asp-page="/Account/Login"
+                               asp-route-returnUrl="@Url.Action("Details", new { id = Model.Id })">Inicia sesión para pujar</a>
+                        }
+                        else if (Model.IsOwner)
+                        {
+                            <div class="alert alert-secondary mb-0 py-2">Es tu subasta: no puedes pujar en ella.</div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-secondary mb-0">
+                        <strong>Subasta finalizada</strong> el @ColombiaFormat.Date(Model.EndsAt).
+                        @if (Model.WinnerAlias is not null)
+                        {
+                            <br/>
+                            <span>Ganador: @Model.WinnerAlias con @ColombiaFormat.Money(Model.CurrentPrice)</span>
+                        }
+                        else if (Model.Status is AuctionStatus.Closed or AuctionStatus.Delivered)
+                        {
+                            <br/>
+                            <span>Se cerró sin pujas.</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* Vendedor y reputacion *@
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="small text-muted">Vendedor</div>
+                <div class="fw-semibold">@Model.Seller.DisplayName</div>
+                <div class="small">
+                    @if (Model.Seller.RatingCount == 0)
+                    {
+                        <span class="text-muted">Sin calificaciones todavía</span>
+                    }
+                    else
+                    {
+                        <span class="text-warning">&#9733;</span>
+                        <span>@Model.Seller.AverageRating!.Value.ToString("0.0") de 5</span>
+                        <span class="text-muted">(@Model.Seller.RatingCount @(Model.Seller.RatingCount == 1 ? "calificación" : "calificaciones"))</span>
+                    }
+                </div>
+                <div class="small text-muted">Miembro desde @ColombiaFormat.MonthYear(Model.Seller.MemberSince)</div>
+            </div>
+        </div>
+
+        @* Historial de pujas *@
+        <div class="card">
+            <div class="card-header bg-white">
+                <span class="fw-semibold">Historial de pujas</span>
+                <span class="small text-muted">(últimas @AuctionDetailsViewModel.BidHistorySize)</span>
+            </div>
+            @if (Model.RecentBids.Count == 0)
+            {
+                <div class="card-body text-muted small">Todavía no hay pujas. ¡Sé el primero!</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @for (var i = 0; i < Model.RecentBids.Count; i++)
+                    {
+                        var bid = Model.RecentBids[i];
+                        <li class="list-group-item d-flex justify-content-between align-items-center @(i == 0 ? "fw-semibold" : "")">
+                            <span>
+                                @bid.BidderAlias
+                                <span class="small text-muted d-block fw-normal">@ColombiaFormat.Date(bid.PlacedAt)</span>
+                            </span>
+                            <span>@ColombiaFormat.Money(bid.Amount)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

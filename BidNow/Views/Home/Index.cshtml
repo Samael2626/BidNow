@@ -1,8 +1,83 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model CatalogViewModel
+@{
+    ViewData["Title"] = "Subastas";
+    var query = Model.Query;
+    var statusOptions = new (CatalogStatusFilter Value, string Label)[]
+    {
+        (CatalogStatusFilter.Active, "Activas"),
+        (CatalogStatusFilter.Finished, "Finalizadas"),
+        (CatalogStatusFilter.All, "Todas")
+    };
+    var sortOptions = new (CatalogSort Value, string Label)[]
+    {
+        (CatalogSort.EndingSoon, "Terminan pronto"),
+        (CatalogSort.Newest, "Más recientes"),
+        (CatalogSort.PriceAsc, "Precio: menor a mayor"),
+        (CatalogSort.PriceDesc, "Precio: mayor a menor")
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Subastas</h1>
+        <p class="text-muted mb-0">
+            @(Model.TotalCount == 1 ? "1 resultado" : $"{Model.TotalCount} resultados")
+        </p>
+    </div>
 </div>
+
+@* Filtros por GET: la URL resultante se puede compartir o recargar *@
+<form method="get" asp-controller="Home" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-12 col-md-4">
+        <input type="search" name="q" value="@query.Q" class="form-control" placeholder="Buscar artículos..."
+               maxlength="@CatalogQuery.MaxSearchLength" aria-label="Buscar"/>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="categoryId" class="form-select" aria-label="Categoría">
+            <option value="">Todas las categorías</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(query.CategoryId == category.Id)">@category.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="status" class="form-select" aria-label="Estado">
+            @foreach (var option in statusOptions)
+            {
+                <option value="@option.Value" selected="@(query.Status == option.Value)">@option.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-8 col-md-3">
+        <select name="sort" class="form-select" aria-label="Ordenar por">
+            @foreach (var option in sortOptions)
+            {
+                <option value="@option.Value" selected="@(query.Sort == option.Value)">@option.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-4 col-md-1 d-grid">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+    </div>
+</form>
+
+@if (Model.Auctions.Count == 0)
+{
+    <div class="text-center text-muted py-5 border rounded">
+        <p class="mb-2">No encontramos subastas con esos filtros.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">Ver todas las activas</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3 mb-4">
+        @foreach (var auction in Model.Auctions)
+        {
+            <div class="col">
+                <partial name="_AuctionCard" model="auction"/>
+            </div>
+        }
+    </div>
+    <partial name="_Pager" model="Model"/>
+}

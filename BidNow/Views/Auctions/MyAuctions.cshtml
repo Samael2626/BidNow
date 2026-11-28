@@ -74,6 +74,7 @@ else
                     <td class="small">@ColombiaFormat.Date(auction.EndsAt)</td>
                     <td class="text-end">
                         <div class="d-inline-flex gap-1">
+                            <a asp-action="Details" asp-route-id="@auction.Id" class="btn btn-sm btn-outline-secondary">Ver</a>
                             @if (auction.CanEdit)
                             {
                                 <a asp-action="Edit" asp-route-id="@auction.Id" class="btn btn-sm btn-outline-primary">Editar</a>

@@ -1,0 +1,43 @@
+@model AuctionCardViewModel
+
+<div class="card h-100 shadow-sm">
+    <a asp-controller="Auctions" asp-action="Details" asp-route-id="@Model.Id">
+        @if (Model.MainImagePath is not null)
+        {
+            <img src="@Model.MainImagePath" class="card-img-top object-fit-cover" style="height: 12rem;" alt="@Model.Title"/>
+        }
+        else
+        {
+            <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-muted" style="height: 12rem;">
+                Sin imagen
+            </div>
+        }
+    </a>
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+            <span class="badge text-bg-light border">@Model.CategoryName</span>
+            @if (Model.Status != AuctionStatus.Active)
+            {
+                <span class="badge @Model.Status.ToBadgeClass()">@Model.Status.ToDisplayName()</span>
+            }
+        </div>
+        <h2 class="h6 card-title">
+            <a asp-controller="Auctions" asp-action="Details" asp-route-id="@Model.Id"
+               class="text-decoration-none text-dark stretched-link">@Model.Title</a>
+        </h2>
+        <div class="mt-auto">
+            <div class="fs-5 fw-bold">@ColombiaFormat.Money(Model.CurrentPrice)</div>
+            <div class="d-flex justify-content-between small text-muted">
+                <span>@(Model.BidCount == 1 ? "1 puja" : $"{Model.BidCount} pujas")</span>
+                @if (Model.Status == AuctionStatus.Active)
+                {
+                    <span data-countdown data-ends-at="@Model.EndsAt.ToString("o")">&nbsp;</span>
+                }
+                else
+                {
+                    <span>Finalizada</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
