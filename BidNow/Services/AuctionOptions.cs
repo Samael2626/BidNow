@@ -21,4 +21,8 @@ public class AuctionOptions
 
     // Duracion minima de una subasta al publicarla
     public int MinDurationHours { get; set; } = 1;
+
+    // Rate limit del endpoint de pujar: maximo N pujas por usuario en una ventana de X segundos
+    public int BidRateLimitPermits { get; set; } = 5;
+    public int BidRateLimitWindowSeconds { get; set; } = 10;
 }

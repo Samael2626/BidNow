@@ -1,7 +1,11 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using BidNow.Controllers;
 using BidNow.Data;
 using BidNow.Models;
 using BidNow.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +42,38 @@ builder.Services.AddScoped<DbSeeder>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IBidService, BidService>();
+
+// Rate limit del endpoint de pujar: ventana fija por usuario (evita spam de pujas)
+var auctionOptions = builder.Configuration.GetSection(AuctionOptions.SectionName).Get<AuctionOptions>()
+                     ?? new AuctionOptions();
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.AddPolicy(BidsController.RateLimitPolicy, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? http.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = auctionOptions.BidRateLimitPermits,
+                Window = TimeSpan.FromSeconds(auctionOptions.BidRateLimitWindowSeconds),
+                QueueLimit = 0
+            }));
+
+    // En vez de una pagina 429 en blanco, se vuelve al detalle con un mensaje
+    limiter.OnRejected = (context, _) =>
+    {
+        var http = context.HttpContext;
+        var tempData = http.RequestServices.GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
+        tempData["Error"] = "Estás pujando muy rápido. Espera unos segundos e intenta de nuevo.";
+        tempData.Save();
+        // Solo se acepta un id numerico para no construir redirecciones con texto del usuario
+        var target = int.TryParse(http.GetRouteValue("id")?.ToString(), out var id)
+            ? $"/Auctions/Details/{id}#bid"
+            : "/";
+        http.Response.Redirect(target);
+        return ValueTask.CompletedTask;
+    };
+});
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -75,6 +111,9 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Despues de autenticacion para poder particionar el limite por usuario
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

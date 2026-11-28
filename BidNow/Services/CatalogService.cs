@@ -140,6 +140,11 @@ public class CatalogService(ApplicationDbContext db) : ICatalogService
 
         model.WinnerAlias = model.WinnerAlias is null ? null : NameMasker.MaskName(model.WinnerAlias);
         model.RecentBids = await GetRecentBidsAsync(auctionId);
+        model.IsLeading = userId is not null && await db.Bids
+            .Where(b => b.AuctionId == auctionId)
+            .OrderByDescending(b => b.Amount)
+            .Select(b => b.BidderId)
+            .FirstOrDefaultAsync() == userId;
         model.Seller = await GetSellerSummaryAsync(details.SellerId);
         return model;
     }

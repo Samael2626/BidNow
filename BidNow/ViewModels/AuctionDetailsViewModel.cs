@@ -32,6 +32,9 @@ public class AuctionDetailsViewModel
 
     // Vista previa del duenio o del admin cuando la subasta no es publica
     public bool IsOwner { get; set; }
+
+    // El usuario actual tiene la puja mas alta
+    public bool IsLeading { get; set; }
     public bool IsPublic => !IsHidden && Status is AuctionStatus.Active or AuctionStatus.Closed or AuctionStatus.Delivered;
     public bool IsFinished => Status is not AuctionStatus.Active and not AuctionStatus.Draft;
 }

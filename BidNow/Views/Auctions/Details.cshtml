@@ -94,7 +94,7 @@
                     <div class="fs-4 fw-semibold" data-countdown data-ends-at="@Model.EndsAt.ToString("o")">&nbsp;</div>
                     <div class="small text-muted mb-3">Cierre: @ColombiaFormat.Date(Model.EndsAt) (hora de Colombia)</div>
 
-                    <div class="border-top pt-3">
+                    <div class="border-top pt-3" id="bid">
                         <div class="small text-muted">Próxima puja mínima</div>
                         <div class="fs-5 fw-semibold mb-2">@ColombiaFormat.Money(Model.MinNextBid)</div>
                         @if (!isSignedIn)
@@ -105,6 +105,26 @@
                         else if (Model.IsOwner)
                         {
                             <div class="alert alert-secondary mb-0 py-2">Es tu subasta: no puedes pujar en ella.</div>
+                        }
+                        else if (Model.IsLeading)
+                        {
+                            <div class="alert alert-success mb-0 py-2">
+                                Vas ganando con @ColombiaFormat.Money(Model.CurrentPrice). Te avisaremos aquí si alguien te supera.
+                            </div>
+                        }
+                        else
+                        {
+                            @* La validacion real la hace BidService; el min del input es solo una ayuda *@
+                            <form asp-controller="Bids" asp-action="Place" asp-route-id="@Model.Id" method="post" id="bid-form">
+                                <label for="Amount" class="form-label small text-muted">Tu puja (COP)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" id="Amount" name="Amount" class="form-control form-control-lg"
+                                           value="@Model.MinNextBid" min="@Model.MinNextBid" step="1" required/>
+                                    <button type="submit" class="btn btn-primary btn-lg">Pujar</button>
+                                </div>
+                                <div class="form-text">Debe ser de al menos @ColombiaFormat.Money(Model.MinNextBid).</div>
+                            </form>
                         }
                     </div>
                 }
@@ -177,3 +197,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/auction-details.js" asp-append-version="true"></script>
+}
